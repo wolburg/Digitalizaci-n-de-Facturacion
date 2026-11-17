@@ -85,6 +85,9 @@ def preparar(df: pd.DataFrame) -> pd.DataFrame:
     actual = pd.Period(date.today(), "M")
     arrastra = ~d["_est"].isin(["PAGADA", "CANCELADA"]) & (d["_mes"].isna() | (d["_mes"] < actual))
     d["_grupo"] = d["_mes"].where(~arrastra, actual)
+    # Las PAGADA con fecha de pago se muestran en el mes de pago
+    pagada_mes = (d["_est"] == "PAGADA") & d["_fpago"].notna()
+    d["_grupo"] = d["_grupo"].where(~pagada_mes, d["_fpago"].dt.to_period("M"))
     d["_arrastrada"] = arrastra
     d["_completo"] = df.apply(es_completo, axis=1)
     d["_con_xml"] = d["Número Factura"].fillna("").astype(str).str.strip() != ""
