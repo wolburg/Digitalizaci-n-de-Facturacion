@@ -13,3 +13,9 @@ env/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Copias de secrets (NUNCA subir)
+Secrets_streamlit.txt
+*secrets*.txt
+*secrets*.toml
+!.streamlit/secrets.toml.example

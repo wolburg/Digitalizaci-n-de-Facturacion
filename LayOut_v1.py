@@ -15,15 +15,14 @@ import pdfplumber
 # ----------------------------------------------------------------------------
 # CONFIG GENERAL
 # ----------------------------------------------------------------------------
-from core import _secreto, cargar_credenciales, cargar_cookie  # configuración privada (secrets)
+from core import _secreto, _requerido, cargar_credenciales, cargar_cookie  # configuración privada (secrets)
 
-st.set_page_config(page_title=_secreto("app", "titulo", "Facturación FIN.ARQ") + " — LayOut", page_icon="🧾", layout="wide")
+st.set_page_config(page_title=_secreto("app", "titulo", "Facturación") + " — LayOut", page_icon="🧾", layout="wide")
 
 IVA_RATE = 0.16
 
-ASESORES = _secreto("app", "asesores", ["Jorge Orozco", "Andrea Dávila", "Ximena Mora",
-                                        "Marco Ochoa", "Eduardo Jáquez", "Negocios-FINARQ"])
-APP_TITULO = _secreto("app", "titulo", "Facturación FIN.ARQ")
+ASESORES = _requerido("app", "asesores")
+APP_TITULO = _secreto("app", "titulo", "Facturación")
 
 PRODUCTOS = ["FX", "Terminal Punto de Venta", "Crédito",
              "Arrendamiento", "Honorarios / Asesoría", "Credito TPV"]
@@ -87,18 +86,8 @@ FX_CODIGO_SAT = "84121701"
 # Valores predeterminados para registros creados desde XML (Kushki)
 KUSHKI_ALIADO = "KUSHKI"
 KUSHKI_PRODUCTO = "Terminal Punto de Venta"
-KUSHKI_ASESOR = _secreto("app", "asesor_kushki", "Negocios-FINARQ")
-_CLIENTES_FX_RESPALDO = [
-    "FUNNY KITCHEN", "GRUPO CEBANDI", "VALA PADEL",
-    "AGRICULTURA Y GANADERIA DEL BAJIO DE RATONES", "Base Ilustre México",
-    "Tequila Cascahuín", "DESTILERIA EL PANDILLO", "COMERCIALIZADORA HEXCENTRIX",
-    "JORGE ENRIQUE CARRILLO SAMWAYS", "PRIMO SPIRITS", "AGROPLUMA",
-    "MAQUILADORA DE SERVICIOS MSM", "Gabriela Chavez Ashida", "LUIS LLAMA",
-    "COMERCIALIZADORA IBK", "ABUNDANCIA EN ACCION", "CARLOS GONZALEZ JAIDAR",
-    "ERAUNBOY", "Culture Tea", "Luna Tea", "BIOTECNOLOGIA EN CRECIMIENTO",
-    "ROGELIO GUTIERREZ FRAGA",
-]
-CLIENTES_FX_DEFAULT = _secreto("app", "clientes_fx", _CLIENTES_FX_RESPALDO)
+KUSHKI_ASESOR = _requerido("app", "asesor_kushki")
+CLIENTES_FX_DEFAULT = _secreto("app", "clientes_fx", [])
 
 
 
@@ -543,7 +532,7 @@ def render_facturacion(df: pd.DataFrame):
 
 # USUARIOS Y ROLES 
 credentials = cargar_credenciales()
-_cookie_name, _cookie_key = cargar_cookie("facturacion_finarq2")
+_cookie_name, _cookie_key = cargar_cookie("facturacion_v1")
 
 authenticator = stauth.Authenticate(
     credentials,

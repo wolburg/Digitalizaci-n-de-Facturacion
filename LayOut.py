@@ -138,7 +138,7 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 # USUARIOS Y LOGIN (mismos usuarios que la V1)
 # ----------------------------------------------------------------------------
 credentials = cargar_credenciales()
-_cookie_name, _cookie_key = cargar_cookie("facturacion_finarq_v2")
+_cookie_name, _cookie_key = cargar_cookie("facturacion_v2")
 
 authenticator = stauth.Authenticate(
     credentials,

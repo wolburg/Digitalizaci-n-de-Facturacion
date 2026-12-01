@@ -21,8 +21,8 @@ import pdfplumber
 # ----------------------------------------------------------------------------
 # CONFIGURACIÓN PRIVADA (st.secrets)
 # Los datos sensibles (usuarios, contraseñas, nombres de asesores, clientes, título)
-# se leen de .streamlit/secrets.toml / Secrets de Streamlit Cloud. Si una clave no
-# existe se usa el valor de respaldo de este archivo, así nada se rompe.
+# se leen de .streamlit/secrets.toml / Secrets de Streamlit Cloud. Los datos
+# obligatorios no tienen valor de respaldo: si faltan, la app lo avisa y se detiene.
 # ----------------------------------------------------------------------------
 def _plano(v):
     """Convierte lo que devuelve st.secrets (mapas/listas propios) en dict/list normales."""
@@ -42,11 +42,20 @@ def _secreto(seccion: str, clave: str, defecto):
     return defecto if v in (None, "", [], {}) else v
 
 
+def _requerido(seccion: str, clave: str):
+    """Valor obligatorio de secrets: si falta, avisa con claridad y detiene la app."""
+    v = _secreto(seccion, clave, None)
+    if v is None:
+        st.error(f"Falta la configuración «[{seccion}] {clave}» en los Secrets de la app. "
+                 "Agrégala en Settings → Secrets (o en .streamlit/secrets.toml) y reinicia.")
+        st.stop()
+    return v
+
+
 IVA_RATE = 0.16
 
-ASESORES = _secreto("app", "asesores", ["Jorge Orozco", "Andrea Dávila", "Ximena Mora",
-                                        "Marco Ochoa", "Eduardo Jáquez", "Negocios-FINARQ"])
-APP_TITULO = _secreto("app", "titulo", "Facturación FIN.ARQ")
+ASESORES = _requerido("app", "asesores")
+APP_TITULO = _secreto("app", "titulo", "Facturación")
 
 PRODUCTOS = ["FX", "Terminal Punto de Venta", "Crédito",
              "Arrendamiento", "Honorarios / Asesoría", "Credito TPV",
@@ -111,43 +120,20 @@ FX_CODIGO_SAT = "84121701"
 # Valores predeterminados para registros creados desde XML (Kushki)
 KUSHKI_ALIADO = "KUSHKI"
 KUSHKI_PRODUCTO = "Terminal Punto de Venta"
-KUSHKI_ASESOR = _secreto("app", "asesor_kushki", "Negocios-FINARQ")
-_CLIENTES_FX_RESPALDO = [
-    "FUNNY KITCHEN", "GRUPO CEBANDI", "VALA PADEL",
-    "AGRICULTURA Y GANADERIA DEL BAJIO DE RATONES", "Base Ilustre México",
-    "Tequila Cascahuín", "DESTILERIA EL PANDILLO", "COMERCIALIZADORA HEXCENTRIX",
-    "JORGE ENRIQUE CARRILLO SAMWAYS", "PRIMO SPIRITS", "AGROPLUMA",
-    "MAQUILADORA DE SERVICIOS MSM", "Gabriela Chavez Ashida", "LUIS LLAMA",
-    "COMERCIALIZADORA IBK", "ABUNDANCIA EN ACCION", "CARLOS GONZALEZ JAIDAR",
-    "ERAUNBOY", "Culture Tea", "Luna Tea", "BIOTECNOLOGIA EN CRECIMIENTO",
-    "ROGELIO GUTIERREZ FRAGA",
-]
-CLIENTES_FX_DEFAULT = _secreto("app", "clientes_fx", _CLIENTES_FX_RESPALDO)
+KUSHKI_ASESOR = _requerido("app", "asesor_kushki")
+# Lista inicial de clientes FX (solo si la hoja «ClientesFX» está vacía). Viene de secrets.
+CLIENTES_FX_DEFAULT = _secreto("app", "clientes_fx", [])
 
 
-# Usuarios y login (hashes bcrypt). Respaldo = valores actuales.
-_USUARIOS_RESPALDO = {
-    "administracion": {
-        "name": "Administrador",
-        "password": "$2b$12$zCbFijEUg7dddLGJUGTnOudxIgcbp0CISe3ofbgMVEwVH2op/wfqO",
-        "role": "admin", "asesor": None,
-    },
-    "comercial": {
-        "name": "Área Comercial",
-        "password": "$2b$12$zCbFijEUg7dddLGJUGTnOudxIgcbp0CISe3ofbgMVEwVH2op/wfqO",
-        "role": "movimientos", "asesor": None,
-    },
-}
-
-
+# Usuarios y login (hashes bcrypt): viven solo en secrets.
 def cargar_credenciales() -> dict:
-    return {"usernames": _secreto("auth", "usernames", _USUARIOS_RESPALDO)}
+    return {"usernames": _requerido("auth", "usernames")}
 
 
 def cargar_cookie(nombre_respaldo: str) -> tuple:
     """(cookie_name, key) del login."""
     return (_secreto("auth", "cookie_name", nombre_respaldo),
-            _secreto("auth", "cookie_key", "clave_secreta_finarq_2026"))
+            _requerido("auth", "cookie_key"))
 
 
 
