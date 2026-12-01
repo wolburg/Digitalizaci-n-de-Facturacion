@@ -1,4 +1,4 @@
-# Digitalización de Facturación — FIN.ARQ
+# Digitalización de Facturación 
 
 Herramienta web (Streamlit) para el registro y seguimiento de facturación:
 captura de movimientos (LayOut), conciliación con facturas (XML CFDI) y con el
