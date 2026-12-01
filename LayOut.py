@@ -1,4 +1,4 @@
-"""Facturación FIN.ARQ — Versión 2.
+"""Facturación — Versión 2.
 
 Misma lógica de captura, corrección y conexión de datos que la V1 (LayOut_v1.py); vive en core.py;
 aquí cambia la forma de presentar la información: una tabla por mes, editable, con filas
