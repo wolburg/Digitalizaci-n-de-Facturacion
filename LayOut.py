@@ -16,7 +16,7 @@ import streamlit as st
 from core import *  # noqa: F401,F403  (constantes, lectura de XML/PDF y capa de datos)
 from core import _igual, _usar_sheets, _fecha_iso
 
-st.set_page_config(page_title="Facturación FIN.ARQ", page_icon="🧾", layout="wide")
+st.set_page_config(page_title=APP_TITULO, page_icon="🧾", layout="wide")
 
 
 # ----------------------------------------------------------------------------
@@ -137,25 +137,13 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 # ----------------------------------------------------------------------------
 # USUARIOS Y LOGIN (mismos usuarios que la V1)
 # ----------------------------------------------------------------------------
-credentials = {
-    "usernames": {
-        "administracion": {
-            "name": "Administrador",
-            "password": "$2b$12$zCbFijEUg7dddLGJUGTnOudxIgcbp0CISe3ofbgMVEwVH2op/wfqO",
-            "role": "admin", "asesor": None,
-        },
-        "comercial": {
-            "name": "Área Comercial",
-            "password": "$2b$12$zCbFijEUg7dddLGJUGTnOudxIgcbp0CISe3ofbgMVEwVH2op/wfqO",
-            "role": "movimientos", "asesor": None,
-        },
-    }
-}
+credentials = cargar_credenciales()
+_cookie_name, _cookie_key = cargar_cookie("facturacion_finarq_v2")
 
 authenticator = stauth.Authenticate(
     credentials,
-    cookie_name="facturacion_finarq_v2",
-    key="clave_secreta_finarq_2026",
+    cookie_name=_cookie_name,
+    key=_cookie_key,
     cookie_expiry_days=1,
 )
 
@@ -909,7 +897,7 @@ def pagina_conciliar():
 authenticator.login("Iniciar sesión", location="main")
 
 if not st.session_state.get("authentication_status"):
-    st.title("🧾 Facturación FIN.ARQ")
+    st.title(f"🧾 {APP_TITULO}")
     if st.session_state.get("authentication_status") is False:
         st.error("Usuario o contraseña incorrectos")
     else:
@@ -931,7 +919,7 @@ visibles = (["registros", "nuevo", "facturas", "conciliar"] if ES_ADMIN
             else ["nuevo", "registros"])
 
 with st.sidebar:
-    st.markdown("## 🧾 Facturación FIN.ARQ")
+    st.markdown(f"## 🧾 {APP_TITULO}")
     st.caption("Versión 2 · demo")
 nav = st.navigation([PAGINAS[k] for k in visibles])
 with st.sidebar:

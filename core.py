@@ -1,4 +1,4 @@
-"""Lógica compartida de Facturación FIN.ARQ (versión 2).
+"""Lógica compartida de Facturación (versión 2).
 
 Copia de las reglas de la V1 (LayOut_v1.py): constantes, lectura de XML CFDI y
 estados de cuenta, y la capa de datos (Google Sheets con respaldo en CSV local).
@@ -18,10 +18,35 @@ import re
 import pdfplumber
 
 
+# ----------------------------------------------------------------------------
+# CONFIGURACIÓN PRIVADA (st.secrets)
+# Los datos sensibles (usuarios, contraseñas, nombres de asesores, clientes, título)
+# se leen de .streamlit/secrets.toml / Secrets de Streamlit Cloud. Si una clave no
+# existe se usa el valor de respaldo de este archivo, así nada se rompe.
+# ----------------------------------------------------------------------------
+def _plano(v):
+    """Convierte lo que devuelve st.secrets (mapas/listas propios) en dict/list normales."""
+    if hasattr(v, "items"):
+        return {k: _plano(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_plano(x) for x in v]
+    return v
+
+
+def _secreto(seccion: str, clave: str, defecto):
+    try:
+        v = st.secrets[seccion][clave]
+    except Exception:
+        return defecto
+    v = _plano(v)
+    return defecto if v in (None, "", [], {}) else v
+
+
 IVA_RATE = 0.16
 
-ASESORES = ["Jorge Orozco", "Andrea Dávila", "Ximena Mora",
-            "Marco Ochoa", "Eduardo Jáquez", "Negocios-FINARQ"]
+ASESORES = _secreto("app", "asesores", ["Jorge Orozco", "Andrea Dávila", "Ximena Mora",
+                                        "Marco Ochoa", "Eduardo Jáquez", "Negocios-FINARQ"])
+APP_TITULO = _secreto("app", "titulo", "Facturación FIN.ARQ")
 
 PRODUCTOS = ["FX", "Terminal Punto de Venta", "Crédito",
              "Arrendamiento", "Honorarios / Asesoría", "Credito TPV",
@@ -86,8 +111,8 @@ FX_CODIGO_SAT = "84121701"
 # Valores predeterminados para registros creados desde XML (Kushki)
 KUSHKI_ALIADO = "KUSHKI"
 KUSHKI_PRODUCTO = "Terminal Punto de Venta"
-KUSHKI_ASESOR = "Negocios-FINARQ"
-CLIENTES_FX_DEFAULT = [
+KUSHKI_ASESOR = _secreto("app", "asesor_kushki", "Negocios-FINARQ")
+_CLIENTES_FX_RESPALDO = [
     "FUNNY KITCHEN", "GRUPO CEBANDI", "VALA PADEL",
     "AGRICULTURA Y GANADERIA DEL BAJIO DE RATONES", "Base Ilustre México",
     "Tequila Cascahuín", "DESTILERIA EL PANDILLO", "COMERCIALIZADORA HEXCENTRIX",
@@ -97,6 +122,32 @@ CLIENTES_FX_DEFAULT = [
     "ERAUNBOY", "Culture Tea", "Luna Tea", "BIOTECNOLOGIA EN CRECIMIENTO",
     "ROGELIO GUTIERREZ FRAGA",
 ]
+CLIENTES_FX_DEFAULT = _secreto("app", "clientes_fx", _CLIENTES_FX_RESPALDO)
+
+
+# Usuarios y login (hashes bcrypt). Respaldo = valores actuales.
+_USUARIOS_RESPALDO = {
+    "administracion": {
+        "name": "Administrador",
+        "password": "$2b$12$zCbFijEUg7dddLGJUGTnOudxIgcbp0CISe3ofbgMVEwVH2op/wfqO",
+        "role": "admin", "asesor": None,
+    },
+    "comercial": {
+        "name": "Área Comercial",
+        "password": "$2b$12$zCbFijEUg7dddLGJUGTnOudxIgcbp0CISe3ofbgMVEwVH2op/wfqO",
+        "role": "movimientos", "asesor": None,
+    },
+}
+
+
+def cargar_credenciales() -> dict:
+    return {"usernames": _secreto("auth", "usernames", _USUARIOS_RESPALDO)}
+
+
+def cargar_cookie(nombre_respaldo: str) -> tuple:
+    """(cookie_name, key) del login."""
+    return (_secreto("auth", "cookie_name", nombre_respaldo),
+            _secreto("auth", "cookie_key", "clave_secreta_finarq_2026"))
 
 
 

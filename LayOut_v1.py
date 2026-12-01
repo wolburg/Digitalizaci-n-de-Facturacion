@@ -15,12 +15,15 @@ import pdfplumber
 # ----------------------------------------------------------------------------
 # CONFIG GENERAL
 # ----------------------------------------------------------------------------
-st.set_page_config(page_title="Facturación FIN.ARQ — LayOut", page_icon="🧾", layout="wide")
+from core import _secreto, cargar_credenciales, cargar_cookie  # configuración privada (secrets)
+
+st.set_page_config(page_title=_secreto("app", "titulo", "Facturación FIN.ARQ") + " — LayOut", page_icon="🧾", layout="wide")
 
 IVA_RATE = 0.16
 
-ASESORES = ["Jorge Orozco", "Andrea Dávila", "Ximena Mora",
-            "Marco Ochoa", "Eduardo Jáquez", "Negocios-FINARQ"]
+ASESORES = _secreto("app", "asesores", ["Jorge Orozco", "Andrea Dávila", "Ximena Mora",
+                                        "Marco Ochoa", "Eduardo Jáquez", "Negocios-FINARQ"])
+APP_TITULO = _secreto("app", "titulo", "Facturación FIN.ARQ")
 
 PRODUCTOS = ["FX", "Terminal Punto de Venta", "Crédito",
              "Arrendamiento", "Honorarios / Asesoría", "Credito TPV"]
@@ -84,8 +87,8 @@ FX_CODIGO_SAT = "84121701"
 # Valores predeterminados para registros creados desde XML (Kushki)
 KUSHKI_ALIADO = "KUSHKI"
 KUSHKI_PRODUCTO = "Terminal Punto de Venta"
-KUSHKI_ASESOR = "Negocios-FINARQ"
-CLIENTES_FX_DEFAULT = [
+KUSHKI_ASESOR = _secreto("app", "asesor_kushki", "Negocios-FINARQ")
+_CLIENTES_FX_RESPALDO = [
     "FUNNY KITCHEN", "GRUPO CEBANDI", "VALA PADEL",
     "AGRICULTURA Y GANADERIA DEL BAJIO DE RATONES", "Base Ilustre México",
     "Tequila Cascahuín", "DESTILERIA EL PANDILLO", "COMERCIALIZADORA HEXCENTRIX",
@@ -95,6 +98,7 @@ CLIENTES_FX_DEFAULT = [
     "ERAUNBOY", "Culture Tea", "Luna Tea", "BIOTECNOLOGIA EN CRECIMIENTO",
     "ROGELIO GUTIERREZ FRAGA",
 ]
+CLIENTES_FX_DEFAULT = _secreto("app", "clientes_fx", _CLIENTES_FX_RESPALDO)
 
 
 
@@ -538,25 +542,13 @@ def render_facturacion(df: pd.DataFrame):
                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 # USUARIOS Y ROLES 
-credentials = {
-    "usernames": {
-        "administracion": {
-            "name": "Administrador",
-            "password": "$2b$12$zCbFijEUg7dddLGJUGTnOudxIgcbp0CISe3ofbgMVEwVH2op/wfqO",
-            "role": "admin", "asesor": None,
-        },
-        "comercial": {
-            "name": "Área Comercial",
-            "password": "$2b$12$zCbFijEUg7dddLGJUGTnOudxIgcbp0CISe3ofbgMVEwVH2op/wfqO",
-            "role": "movimientos", "asesor": None,
-        },
-    }
-}
+credentials = cargar_credenciales()
+_cookie_name, _cookie_key = cargar_cookie("facturacion_finarq2")
 
 authenticator = stauth.Authenticate(
     credentials,
-    cookie_name="facturacion_finarq2",
-    key="clave_secreta_finarq_2026",
+    cookie_name=_cookie_name,
+    key=_cookie_key,
     cookie_expiry_days=1,
 )
 
@@ -870,7 +862,7 @@ def _color_fila(row):
 authenticator.login("Iniciar sesión", location="main")
 
 if not st.session_state.get("authentication_status"):
-    st.title("🧾 Herramienta de Facturación FIN.ARQ")
+    st.title(f"🧾 Herramienta de {APP_TITULO}")
     if st.session_state.get("authentication_status") is False:
         st.error("Usuario o contraseña incorrectos")
     else:
@@ -905,7 +897,7 @@ else:
 
 vista = st.sidebar.radio("Vista", vistas)
 
-st.title("🧾 Facturación FIN.ARQ")
+st.title(f"🧾 {APP_TITULO}")
 
 # VISTA 1: LAYOUT — REGISTRO MANUAL
 
