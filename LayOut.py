@@ -193,6 +193,7 @@ def tabla_lectura(d: pd.DataFrame, todas: bool) -> pd.DataFrame:
         "Concepto": d["CONCEPTO"],
         "Producto": d["PRODUCTO"],
         "Asesor": d["Asesor"],
+        "Volumen": d["_base"], "Subtotal": d["_sub"], "IVA": d["_iva"],
         "Total": d["_total"],
         "Factura": d["Número Factura"].where(d["_con_xml"], "— sin XML"),
         "Facturación": d["_ffact"],
@@ -204,7 +205,6 @@ def tabla_lectura(d: pd.DataFrame, todas: bool) -> pd.DataFrame:
     if todas:
         extra = pd.DataFrame({
             "Código SAT": d["CÓDIGO SAT"], "Aliado": d["Aliado Comercial"],
-            "Volumen": d["_base"], "Subtotal": d["_sub"], "IVA": d["_iva"],
             "Folio": d["FOLIO (LISTO P/FACTURA)"], "Método de pago": d["Método de Pago"],
             "Complemento de pago": d["Complemento de Pago"], "Notas": d["NOTAS"],
             "Capturó": d["Capturado_Por"],
