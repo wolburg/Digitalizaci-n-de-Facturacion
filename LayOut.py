@@ -98,9 +98,13 @@ def ordenar(d: pd.DataFrame) -> pd.DataFrame:
     """Mes en que se muestra (reciente primero, sin fecha arriba) y estatus."""
     mes = d["_grupo"].map(lambda p: p.year * 100 + p.month if pd.notna(p) else 999999)
     est = d["_est"].map(ESTATUS_ORDEN).fillna(len(ESTATUS_ORDEN))
-    return (d.assign(_o1=mes, _o2=est)
-             .sort_values(["_o1", "_o2"], ascending=[False, True], kind="stable")
-             .drop(columns=["_o1", "_o2"]))
+    # Dentro de cada estatus, agrupa por producto (orden de PRODUCTOS; los demás, alfabético)
+    orden_prod = {p.upper(): i for i, p in enumerate(PRODUCTOS)}
+    prod = d["PRODUCTO"].fillna("").astype(str).str.strip().str.upper()
+    prod_i = prod.map(orden_prod).fillna(len(PRODUCTOS))
+    return (d.assign(_o1=mes, _o2=est, _o3=prod_i, _o4=prod)
+             .sort_values(["_o1", "_o2", "_o3", "_o4"], ascending=[False, True, True, True], kind="stable")
+             .drop(columns=["_o1", "_o2", "_o3", "_o4"]))
 
 
 def mostrar_flash():
@@ -167,7 +171,22 @@ def _fechas(s: pd.Series) -> pd.Series:
 
 
 def tabla_lectura(d: pd.DataFrame, todas: bool) -> pd.DataFrame:
-    """Tabla de solo consulta (perfil comercial)."""
+    """Tabla de solo consulta. Comercial: mismas columnas y orden que la tabla de Administración,
+    siempre completa (sin el filtro «ver todas») y sin comprobante, método y complemento de pago,
+    factura ni código SAT."""
+    if not ES_ADMIN:
+        t = pd.DataFrame({
+            "Estatus": d["_est"].map(etiqueta),
+            "Cliente": d["CLIENTE"], "Concepto": d["CONCEPTO"],
+            "Producto": d["PRODUCTO"], "Asesor": d["Asesor"],
+            "Volumen": d["_base"], "Subtotal": d["_sub"], "IVA": d["_iva"], "Total": d["_total"],
+            "Facturación": d["_ffact"], "Fecha de pago": d["_fpago"], "Pago programado": d["_pp"],
+            "Aliado": d["Aliado Comercial"], "Folio": d["FOLIO (LISTO P/FACTURA)"],
+            "Notas": d["NOTAS"], "Capturó": d["Capturado_Por"],
+            "Datos": d["_completo"].map({True: "✅ Completo", False: "✏️ Incompleto"}),
+        })
+        t["ID"] = d["ID"]
+        return t.reset_index(drop=True)
     t = pd.DataFrame({
         "Estatus": d["_est"].map(etiqueta),
         "Cliente": d["CLIENTE"],
@@ -472,7 +491,7 @@ def pagina_registros():
         return
 
     t1, t2 = st.columns(2)
-    todas = t1.toggle("Ver todas las columnas", key="reg_todas")
+    todas = t1.toggle("Ver todas las columnas", key="reg_todas") if ES_ADMIN else True
     sumar = not ES_ADMIN or t2.toggle("➕ Sumar como en Excel", key="reg_sumar",
                                       help="Las tablas dejan de ser editables y puedes seleccionar "
                                            "celdas para ver su suma. Apágalo para volver a editar.")
